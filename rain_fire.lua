@@ -17,7 +17,7 @@ local SMOKE_BURST_COUNT = 16
 local SMOKE_BURST_OFFSET = 0.85
 
 local function ensure_state()
-  storage.real_rain_fire_by_tick = storage.real_rain_fire_by_tick or {}
+  storage.real_rain_fire_by_surface = storage.real_rain_fire_by_surface or {}
   storage.real_rain_fire_sound_quota = storage.real_rain_fire_sound_quota or {}
   for _, surface in pairs(game.surfaces) do
     if weather_model.is_weather_surface(surface) then
@@ -34,10 +34,12 @@ local function hiss_fx(surface, position)
   for _ = 1, SMOKE_BURST_COUNT do
     local dx = (random() * 2 - 1) * SMOKE_BURST_OFFSET
     local dy = (random() * 2 - 1) * SMOKE_BURST_OFFSET
-    surface.create_trivial_smoke{
-      name = HISS_SMOKE_NAME,
-      position = { x = position.x + dx, y = position.y + dy }
-    }
+    pcall(function()
+      surface.create_trivial_smoke{
+        name = HISS_SMOKE_NAME,
+        position = { x = position.x + dx, y = position.y + dy }
+      }
+    end)
   end
 end
 
@@ -49,13 +51,20 @@ local function maybe_play_hiss(surface, position, quota)
   end
 
   if quota.used >= SOUND_WINDOW_LIMIT then return end
-  surface.play_sound{ path = HISS_SOUND_PATH, position = position, volume_modifier = HISS_VOLUME }
+  pcall(function()
+    surface.play_sound{ path = HISS_SOUND_PATH, position = position, volume_modifier = HISS_VOLUME }
+  end)
   quota.used = quota.used + 1
 end
 
 local function schedule_fire(fire, ttl, next_smoke_tick)
-  local by_tick = storage.real_rain_fire_by_tick
-  if not by_tick then return end
+  local by_surface = storage.real_rain_fire_by_surface
+  if not (by_surface and fire.surface_index) then return end
+  local by_tick = by_surface[fire.surface_index]
+  if not by_tick then
+    by_tick = {}
+    by_surface[fire.surface_index] = by_tick
+  end
 
   local schedule_tick = min(ttl, next_smoke_tick)
   local list = by_tick[schedule_tick]
@@ -67,7 +76,8 @@ local function schedule_fire(fire, ttl, next_smoke_tick)
 end
 
 local function process_tick(tick, surface, quota, is_raining)
-  local by_tick = storage.real_rain_fire_by_tick
+  local by_surface = storage.real_rain_fire_by_surface
+  local by_tick = by_surface and by_surface[surface.index]
   if not by_tick then return end
 
   local list = by_tick[tick]
@@ -83,7 +93,7 @@ local function process_tick(tick, surface, quota, is_raining)
     if ent and ent.valid then
       if is_raining then
         if delta_ttl <= 0 then
-          ent.destroy{ raise_destroy = true }
+          pcall(function() ent.destroy{ raise_destroy = true } end)
         elseif delta_ttl == PRE_EXTINGUISH_TICKS then
           local pos = ent.position
           hiss_fx(surface, pos)
@@ -91,7 +101,9 @@ local function process_tick(tick, surface, quota, is_raining)
           schedule_fire(fire, fire.ttl, math.huge)
         elseif fire.next_smoke_tick - tick <= 0 then
           local pos = ent.position
-          surface.create_trivial_smoke{ name = HISS_SMOKE_NAME, position = pos }
+          pcall(function()
+            surface.create_trivial_smoke{ name = HISS_SMOKE_NAME, position = pos }
+          end)
           maybe_play_hiss(surface, pos, quota)
           fire.next_smoke_tick = tick + random(MIN_SMOKE_GAP, MAX_SMOKE_GAP)
           schedule_fire(fire, fire.ttl - PRE_EXTINGUISH_TICKS, fire.next_smoke_tick)
@@ -110,10 +122,14 @@ function M.on_init()
 end
 
 function M.on_configuration_changed()
+  storage.real_rain_fire_by_tick = nil
   ensure_state()
 end
 
 function M.on_surface_deleted(surface_index)
+  if storage.real_rain_fire_by_surface then
+    storage.real_rain_fire_by_surface[surface_index] = nil
+  end
   if storage.real_rain_fire_sound_quota then
     storage.real_rain_fire_sound_quota[surface_index] = nil
   end
@@ -125,11 +141,12 @@ function M.on_fire_created(event)
   if not weather_model.is_weather_surface(e.surface) then return end
   if not rain_or_near(e.surface) then return end
 
-  storage.real_rain_fire_by_tick = storage.real_rain_fire_by_tick or {}
+  storage.real_rain_fire_by_surface = storage.real_rain_fire_by_surface or {}
 
   local tick = game.tick
   local fire = {
     ent = e,
+    surface_index = e.surface.index,
     ttl = tick + random(TTL_MIN, TTL_MAX),
     next_smoke_tick = tick + random(MIN_SMOKE_GAP, MAX_SMOKE_GAP)
   }

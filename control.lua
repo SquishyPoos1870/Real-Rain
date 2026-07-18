@@ -137,12 +137,22 @@ script.on_configuration_changed(function()
   rain.on_configuration_changed()
 end)
 
-script.on_event(defines.events.on_runtime_mod_setting_changed, rain.on_runtime_mod_setting_changed)
-script.on_event(defines.events.on_tick, rain.on_tick)
-script.on_event(defines.events.on_surface_created, rain.on_configuration_changed)
-script.on_event(defines.events.on_surface_deleted, rain.on_surface_deleted)
-script.on_event(defines.events.on_chunk_generated, rain.on_chunk_generated)
-script.on_event(defines.events.on_trigger_created_entity, rain.on_trigger_created_entity)
+local function safe_event(event_name, handler)
+  local event_id = defines.events[event_name]
+  if event_id then
+    script.on_event(event_id, handler)
+  end
+end
+
+safe_event("on_runtime_mod_setting_changed", rain.on_runtime_mod_setting_changed)
+safe_event("on_tick", rain.on_tick)
+safe_event("on_surface_created", rain.on_surface_created_or_imported)
+safe_event("on_surface_imported", rain.on_surface_created_or_imported)
+safe_event("on_surface_cleared", rain.on_surface_cleared)
+safe_event("on_surface_deleted", rain.on_surface_deleted)
+safe_event("on_player_changed_surface", rain.on_player_changed_surface)
+safe_event("on_chunk_generated", rain.on_chunk_generated)
+safe_event("on_trigger_created_entity", rain.on_trigger_created_entity)
 
 commands.add_command("real-rain", "Real Rain debug: status | rain [seconds] | thunder-rain [seconds] | thunderstorm [seconds] | thunder [far/close/roll/monsoon] | thunder-test | lightning/lighting [far/close] | strike [far/close/monsoon] | clear [seconds]", run_command)
 commands.add_command("real_rain", "Alias for /real-rain", run_command)

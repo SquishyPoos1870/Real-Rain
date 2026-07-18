@@ -208,7 +208,10 @@ local function splash_spawner_name(class, frame)
 end
 
 local function spawn_fx(surface, name, pos)
-  surface.create_entity{ name = name, position = pos }
+  if not (surface and surface.valid) then return end
+  pcall(function()
+    surface.create_entity{ name = name, position = pos }
+  end)
 end
 
 local function choose_layer()
@@ -229,11 +232,18 @@ local function contains_any(name, patterns)
 end
 
 local function get_tile_name(surface, pos)
+  if not (surface and surface.valid and pos and pos.x and pos.y) then return nil end
+
   local x = floor(pos.x)
   local y = floor(pos.y)
-  local ok, tile = pcall(function() return surface.get_tile(x, y) end)
-  if not ok or not tile then return nil end
-  return tile.name or (tile.prototype and tile.prototype.name)
+  local ok, name = pcall(function()
+    local tile = surface.get_tile(x, y)
+    if not tile or not tile.valid then return nil end
+    return tile.name
+  end)
+
+  if not ok then return nil end
+  return name
 end
 
 local function classify_tile(surface, pos)
@@ -413,18 +423,12 @@ local function play_rain(surface, players)
   if players and #players > 0 then
     for _, player in ipairs(players) do
       if player and player.valid then
-        surface.play_sound{
+        player.play_sound{
           path = rain_sound_path(player, surface),
-          position = player.position,
           volume_modifier = volume
         }
       end
     end
-  else
-    surface.play_sound{
-      path = "real-rain.sound.rain",
-      volume_modifier = volume
-    }
   end
 end
 
@@ -438,9 +442,8 @@ local function play_wind_gust(surface, players)
       local key = player.index
       local next_tick = storage.real_rain_wind_sound_next[key] or 0
       if game.tick >= next_tick then
-        surface.play_sound{
+        player.play_sound{
           path = "real-rain.sound.wind-gust",
-          position = player.position,
           volume_modifier = clamp_volume(storage.cfg.rain_volume_modifier * 0.55)
         }
         storage.real_rain_wind_sound_next[key] = game.tick + random(900, 1800)
@@ -454,9 +457,8 @@ local function play_post_rain(surface, players, factor)
   if random() > 0.035 * factor then return end
   for _, player in ipairs(players) do
     if player and player.valid then
-      surface.play_sound{
+      player.play_sound{
         path = "real-rain.sound.post-rain",
-        position = player.position,
         volume_modifier = clamp_volume(storage.cfg.rain_volume_modifier * 0.32 * factor)
       }
     end
@@ -677,6 +679,23 @@ local function build_rects(players)
   return rects, total_s
 end
 
+local function cleanup_surface_state(surface_index)
+  if not surface_index then return end
+  if storage.real_rain_sound then storage.real_rain_sound[surface_index] = nil end
+  if storage.real_rain_wind then storage.real_rain_wind[surface_index] = nil end
+  if storage.real_rain_weather_mode then storage.real_rain_weather_mode[surface_index] = nil end
+  if storage.weather then storage.weather[surface_index] = nil end
+  pollution.on_surface_deleted(surface_index)
+  rain_fire.on_surface_deleted(surface_index)
+  solar.on_surface_deleted(surface_index)
+end
+
+local function reset_runtime_for_surface(surface)
+  if not (surface and surface.valid) then return end
+  cleanup_surface_state(surface.index)
+  M.on_configuration_changed()
+end
+
 function M.on_init()
   ensure_cfg()
   weather_model.on_init()
@@ -699,15 +718,24 @@ function M.on_runtime_mod_setting_changed(event)
   M.on_configuration_changed()
 end
 
+function M.on_surface_created_or_imported(event)
+  local surface = event and event.surface_index and game.surfaces[event.surface_index]
+  if surface then reset_runtime_for_surface(surface) else M.on_configuration_changed() end
+end
+
+function M.on_surface_cleared(event)
+  local surface = event and event.surface_index and game.surfaces[event.surface_index]
+  if surface then reset_runtime_for_surface(surface) else M.on_configuration_changed() end
+end
+
 function M.on_surface_deleted(event)
-  local idx = event.surface_index
-  if storage.real_rain_sound then storage.real_rain_sound[idx] = nil end
-  if storage.real_rain_wind then storage.real_rain_wind[idx] = nil end
-  if storage.real_rain_weather_mode then storage.real_rain_weather_mode[idx] = nil end
-  if storage.weather then storage.weather[idx] = nil end
-  pollution.on_surface_deleted(idx)
-  rain_fire.on_surface_deleted(idx)
-  solar.on_surface_deleted(idx)
+  cleanup_surface_state(event and event.surface_index)
+end
+
+function M.on_player_changed_surface(event)
+  if storage.real_rain_wind_sound_next and event and event.player_index then
+    storage.real_rain_wind_sound_next[event.player_index] = nil
+  end
 end
 
 function M.on_chunk_generated(event)

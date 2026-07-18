@@ -61,8 +61,15 @@ local function cfg()
   return storage.cfg
 end
 
+local function is_space_platform_surface(surface)
+  if not (surface and surface.valid) then return false end
+  local ok, platform = pcall(function() return surface.platform end)
+  return ok and platform ~= nil
+end
+
 local function is_weather_surface(surface)
   if not (surface and surface.valid) then return false end
+  if is_space_platform_surface(surface) then return false end
   local c = cfg()
   if c.nauvis_only ~= false then
     return surface.name == "nauvis"

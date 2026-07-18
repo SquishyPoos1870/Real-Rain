@@ -13,11 +13,19 @@ local function ensure_state()
   end
 end
 
+local function set_solar_property(surface, value)
+  if not (surface and surface.valid) then return false end
+  local ok = pcall(function()
+    surface.set_property(SOLAR_PROPERTY, value)
+  end)
+  return ok
+end
+
 local function reset_surface(surface)
   if not (surface and surface.valid) then return end
   local st = storage.real_rain_solar and storage.real_rain_solar[surface.index]
   if st and st.active then
-    surface.set_property(SOLAR_PROPERTY, DEFAULT_SOLAR_POWER)
+    set_solar_property(surface, DEFAULT_SOLAR_POWER)
     st.active = false
   end
 end
@@ -28,9 +36,17 @@ end
 
 function M.on_configuration_changed()
   ensure_state()
+  for surface_index, st in pairs(storage.real_rain_solar or {}) do
+    local surface = game.surfaces[surface_index]
+    if surface and surface.valid and st.active then
+      reset_surface(surface)
+    elseif not surface then
+      storage.real_rain_solar[surface_index] = nil
+    end
+  end
   for _, surface in pairs(game.surfaces) do
     if weather_model.is_weather_surface(surface) then
-      reset_surface(surface)
+      storage.real_rain_solar[surface.index] = storage.real_rain_solar[surface.index] or { active = false }
     end
   end
 end
@@ -58,11 +74,9 @@ function M.sync_surface(surface, is_raining)
   if st.active == should_apply then return end
 
   if should_apply then
-    surface.set_property(SOLAR_PROPERTY, multiplier)
-    st.active = true
+    if set_solar_property(surface, multiplier) then st.active = true end
   else
-    surface.set_property(SOLAR_PROPERTY, DEFAULT_SOLAR_POWER)
-    st.active = false
+    if set_solar_property(surface, DEFAULT_SOLAR_POWER) then st.active = false end
   end
 end
 

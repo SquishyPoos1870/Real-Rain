@@ -1,8 +1,8 @@
-# Real Rain v1.2.7
+# Real Rain v1.2.10
 
 # Real Rain
 
-**1.2.6 note:** added quick forced weather modes: rain only, thunder + rain, and full thunderstorm. Lightning keeps the nicer short blue-white flash, with no visible bolt sprite.
+**1.2.10 note:** updated for Factorio 2.1 and fixes multiplayer ambience stacking, cross-surface fire scheduling, and compatibility with other fire mods.
 
 Real Rain adds AAA-style rain ambience to Nauvis with staged storm systems, layered rain sheets, gusting wind, tile-aware ground splashes, cinematic thunder layering, lightning, solar reduction, pollution washout, and fire extinguishing.
 
@@ -12,7 +12,7 @@ Real Rain adds AAA-style rain ambience to Nauvis with staged storm systems, laye
 - Layered foreground, midground, and mist rain FX
 - Wind gust direction changes so storms feel alive
 - Tile-aware splashes: harder on concrete, softer on dirt/grass, ripple-like on water
-- Post-rain puddle ripples and drip ambience instead of hard stop/start weather
+- Post-rain puddle ripples provide a visual tail instead of hard stop/start weather
 - Area-aware ambience around forests, factories, and water
 - Bolt-free blue-white lightning flashes with linked thunder audio: distant rumbles, close cracks, rolling tails, and monsoon impacts
 - Runtime presets: Subtle, Balanced, Storm, Monsoon
@@ -106,3 +106,8 @@ Short aliases are also available:
 ## v1.2.3 hotfix
 
 This version fixes the thunder/lightning command crash by safely clamping every runtime sound `volume_modifier` to Factorio's valid 0..1 range. Test with `/rrtest`, `/rrstrike close`, and `/rrlightning close`.
+
+
+## v1.2.8 Factorio 2.1 pass
+
+This version updates the mod metadata for Factorio 2.1 and hardens surface handling for Space Age / Space Platform saves. Rain/weather/pollution/solar state now stays planet-side and cleans up when surfaces are created, imported, cleared, deleted, or when players change surfaces. Fire marker prototype injection now appends Real Rain's marker instead of replacing other mods' fire `created_effect` data.

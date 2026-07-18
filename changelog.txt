@@ -1,4 +1,38 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.2.10
+Date: 2026-07-19
+  Bugfixes:
+    - Fixed rain, wind, and post-rain ambience stacking once per connected player in multiplayer.
+    - Fixed fire-extinguishing jobs from different surfaces sharing one global tick queue.
+    - Stopped changing selectable_in_game on every fire prototype, improving compatibility with other mods.
+  Changes:
+    - Updated the README version and clarified that the post-rain tail is currently visual-only.
+
+---------------------------------------------------------------------------------------------------
+Version: 1.2.9
+Date: 2026-07-14
+  Bugfixes:
+    - Fixed a Factorio 2.1 crash when rain ambience sampled a LuaTile that became invalid before its name was read.
+    - Tile retrieval and tile property access are now handled inside one protected lookup and safely fall back when unavailable.
+  Changes:
+    - No gameplay, rain density, sound, or weather timing changes.
+
+---------------------------------------------------------------------------------------------------
+Version: 1.2.8
+Date: 2026-06-25
+  Compatibility:
+    - Updated metadata for Factorio 2.1.
+    - Updated the base dependency to require base >= 2.1.0.
+    - Added guarded runtime event registration for safer 2.1/Space Age loads.
+    - Added surface created/imported/cleared/deleted handling so weather, rain audio, solar, pollution, and fire helper state cleans up cleanly.
+    - Space Platform surfaces are now explicitly skipped even when the Nauvis-only setting is disabled.
+  Bugfixes:
+    - Guarded rain FX spawning and fire hiss FX creation so missing/rejected helper prototypes cannot hard-crash a save.
+    - Fire marker injection now appends to existing fire created_effect data instead of replacing another mod's fire effect chain.
+  Changes:
+    - No gameplay balance, visual density, or thunder timing changes.
+
+---------------------------------------------------------------------------------------------------
 Version: 1.2.7
 Date: 2026-06-16
   Bugfixes:
