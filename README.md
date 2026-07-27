@@ -1,108 +1,83 @@
-# Real Rain v1.2.10
-
 # Real Rain
 
-**1.2.6 note:** added quick forced weather modes: rain only, thunder + rain, and full thunderstorm. Lightning keeps the nicer short blue-white flash, with no visible bolt sprite.
-
-Real Rain adds AAA-style rain ambience to Nauvis with staged storm systems, layered rain sheets, gusting wind, tile-aware ground splashes, cinematic thunder layering, lightning, solar reduction, pollution washout, and fire extinguishing.
+Real Rain adds staged, cinematic weather to Factorio 2.1. Storms build from drizzle into heavier rain, with layered rain sheets, tile-aware splashes, wind gusts, thunder, lightning flashes, and a short visual tail after the rain ends.
 
 ## Highlights
 
-- Staged weather: drizzle, rain, heavy rain, storm, and rare monsoon events
-- Layered foreground, midground, and mist rain FX
-- Wind gust direction changes so storms feel alive
-- Tile-aware splashes: harder on concrete, softer on dirt/grass, ripple-like on water
-- Post-rain puddle ripples and drip ambience instead of hard stop/start weather
+- Five weather stages: drizzle, rain, heavy rain, storm, and monsoon
+- Separate rain-only, thunder-and-rain, and full-thunderstorm modes
+- Foreground, midground, and mist rain layers
+- Wind direction changes and optional gust ambience
+- Splashes that react to water, concrete, factory floors, dirt, and grass
 - Area-aware ambience around forests, factories, and water
-- Bolt-free blue-white lightning flashes with linked thunder audio: distant rumbles, close cracks, rolling tails, and monsoon impacts
-- Runtime presets: Subtle, Balanced, Storm, Monsoon
-- Performance modes: Cinematic, Balanced, UPS Saver
-- Optional solar reduction during rain
-- Optional pollution cleanup while it rains
-- Optional fire extinguishing with hiss FX
-- Debug/admin commands:
-  - `/real-rain status`
-  - `/real-rain thunder`
-  - `/real-rain clear 300`
-  - `/real-rain drizzle 240`
-  - `/real-rain rain 240` - rain only, no thunder/lightning
-  - `/real-rain thunder-rain 240` - rain + thunder sounds, no lightning
-  - `/real-rain thunderstorm 240` - rain + lightning flash + linked thunder
-  - `/real-rain heavy 240`
-  - `/real-rain storm 240`
-  - `/real-rain monsoon 240`
+- Blue-white lightning flashes with linked distant, close, rolling, and monsoon thunder
+- Optional solar-output reduction, pollution washout, and fire extinguishing
+- Cinematic, Balanced, and UPS Saver performance modes
+- Nauvis-only weather by default, with Space Platform surfaces always excluded
 
-## Notes
+## Settings
 
-This build was created as a standalone Real Rain mod from the supplied Dynamic Rain reference package. The implementation is under the Real Rain namespace and expands the weather system with new staged weather logic, tile-aware effects, post-rain ambience, performance modes, and debug tooling.
+The Balanced preset and performance mode are recommended for most saves. The visual-density and splash settings have the largest performance impact.
 
+Solar efficiency is expressed as a percentage of each surface's normal output. For example, `55` reduces a surface to 55% of its usual solar output while it rains. Set it to `-1` to disable the solar effect.
 
-## v1.2.0 thunder pass
+## Commands
 
-This version adds a dedicated thunder sound pass. Close lightning now gets a punchier strike plus an optional delayed rolling tail, distant thunder is softer and lower, and monsoon weather can layer extra impacts and rumbles.
+Weather commands are available to everyone in single-player and to administrators in multiplayer.
 
-See `CREDITS.md` for sound source notes and Mixkit license references.
-
-
-## v1.2.1 command pass
-
-Admin/debug commands now include separate thunder, lightning, and full lightning-strike tests:
-
-- `/real-rain thunder [far|close|roll|monsoon]` - play a thunder sound layer near the player.
-- `/real-rain lightning [far|close]` - show lightning and play matching linked thunder.
-- `/real-rain strike [far|close|monsoon]` - show lightning and trigger matching thunder.
-- `/rrain` works as a shorter alias.
-
-
-## Forced Weather Modes
-
-Use these when testing the feel in-game:
-
-```txt
-/rrrain 300
-/rrthunderrain 300
-/rrstorm 300
-/rrthunderstorm 300
+```text
+/real-rain status
+/real-rain clear 300
+/real-rain drizzle 240
+/real-rain rain 240
+/real-rain heavy 240
+/real-rain thunder-rain 240
+/real-rain thunderstorm 240
+/real-rain storm 240
+/real-rain monsoon 240
 ```
 
-- `/rrrain` = rain only. No thunder, no lightning.
-- `/rrthunderrain` = rain with thunder sounds only. No lightning flash.
-- `/rrstorm` / `/rrthunderstorm` = full thunderstorm. Rain, lightning flash, and linked thunder.
+- `rain` creates rain without thunder or lightning.
+- `thunder-rain` adds thunder sounds without lightning flashes.
+- `thunderstorm` and `storm` create rain, lightning flashes, and linked thunder.
 
-Long form commands also work:
+Immediate thunder and lightning tests:
 
-```txt
-/real-rain rain 300
-/real-rain thunder-rain 300
-/real-rain thunderstorm 300
-```
-
-## Debug / Test Commands
-
-Use these in-game while testing:
-
-```txt
+```text
 /real-rain thunder close
 /real-rain thunder roll
 /real-rain lightning close
-/real-rain strike close
 /real-rain strike monsoon
 /real-rain thunder-test
 ```
 
-Short aliases are also available:
+Short aliases:
 
-```txt
+```text
+/rr
+/rrrain 300
+/rrthunderrain 300
+/rrstorm 300
 /rrthunder close
 /rrlightning close
 /rrstrike monsoon
 /rrtest
 ```
 
-`/real-rain thunder-test` plays far, close, rolling, and monsoon thunder in sequence so the whole thunder bank can be checked quickly.
+Forced weather durations are rounded to whole seconds, must be positive, and are capped at seven real-time days.
 
+## Remote interface
 
+Other mods can read or control Real Rain through the `real-rain` remote interface:
 
-## v1.2.3 hotfix
+```lua
+remote.call("real-rain", "is_raining", surface.index)
+remote.call("real-rain", "stage", surface.index)
+remote.call("real-rain", "time_left", surface.index)
+remote.call("real-rain", "describe", surface.index)
+remote.call("real-rain", "force_stage", surface.index, "storm", 240)
+remote.call("real-rain", "force_clear", surface.index, 300)
+remote.call("real-rain", "force_weather_combo", surface.index, "rain", 240)
+```
 
-This version fixes the thunder/lightning command crash by safely clamping every runtime sound `volume_modifier` to Factorio's valid 0..1 range. Test with `/rrtest`, `/rrstrike close`, and `/rrlightning close`.
+See `CREDITS.md` for sound sources and licence information.

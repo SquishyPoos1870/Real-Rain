@@ -9,6 +9,21 @@ local VALID_COMMAND_STAGE = {
   monsoon = true
 }
 
+local VALID_THUNDER_KIND = {
+  far = true,
+  close = true,
+  roll = true,
+  monsoon = true
+}
+
+local VALID_STRIKE_KIND = {
+  far = true,
+  close = true,
+  monsoon = true
+}
+
+local MAX_FORCED_WEATHER_SECONDS = 7 * 24 * 60 * 60
+
 local function resolve_surface(surface_index)
   if type(surface_index) ~= "number" then return nil end
   return game.surfaces[surface_index]
@@ -30,6 +45,14 @@ local function split_words(text)
   return words
 end
 
+local function command_duration(value, default_seconds)
+  local seconds = tonumber(value)
+  if not seconds or seconds ~= seconds or seconds == math.huge or seconds == -math.huge or seconds < 1 then
+    return default_seconds
+  end
+  return math.min(MAX_FORCED_WEATHER_SECONDS, math.floor(seconds + 0.5))
+end
+
 local function can_use_weather_command(player)
   if not player then return true end
   local ok, multiplayer = pcall(function() return game.is_multiplayer() end)
@@ -46,7 +69,7 @@ local function run_command(cmd)
 
   local words = split_words(cmd.parameter)
   local action = words[1] or "status"
-  local seconds = tonumber(words[2]) or 240
+  local seconds = command_duration(words[2], 240)
   local variant = words[2] or "close"
 
   local function say(message)
@@ -84,6 +107,7 @@ local function run_command(cmd)
 
   if action == "thunder" then
     local kind = words[2] or "close"
+    if not VALID_THUNDER_KIND[kind] then kind = "close" end
     rain.force_thunder(surface, player and player.position or { x = 0, y = 0 }, kind)
     say("Real Rain: forced immediate " .. kind .. " thunder on " .. surface.name .. ".")
     return
@@ -105,6 +129,7 @@ local function run_command(cmd)
 
   if action == "strike" then
     local kind = words[2] or "close"
+    if not VALID_STRIKE_KIND[kind] then kind = "close" end
     rain.force_strike(surface, player and player.position or { x = 0, y = 0 }, kind)
     say("Real Rain: forced " .. kind .. " lightning strike on " .. surface.name .. ".")
     return
@@ -137,12 +162,23 @@ script.on_configuration_changed(function()
   rain.on_configuration_changed()
 end)
 
-script.on_event(defines.events.on_runtime_mod_setting_changed, rain.on_runtime_mod_setting_changed)
-script.on_event(defines.events.on_tick, rain.on_tick)
-script.on_event(defines.events.on_surface_created, rain.on_configuration_changed)
-script.on_event(defines.events.on_surface_deleted, rain.on_surface_deleted)
-script.on_event(defines.events.on_chunk_generated, rain.on_chunk_generated)
-script.on_event(defines.events.on_trigger_created_entity, rain.on_trigger_created_entity)
+local function safe_event(event_name, handler)
+  local event_id = defines.events[event_name]
+  if event_id then
+    script.on_event(event_id, handler)
+  end
+end
+
+safe_event("on_runtime_mod_setting_changed", rain.on_runtime_mod_setting_changed)
+safe_event("on_tick", rain.on_tick)
+safe_event("on_surface_created", rain.on_surface_created_or_imported)
+safe_event("on_surface_imported", rain.on_surface_created_or_imported)
+safe_event("on_surface_cleared", rain.on_surface_cleared)
+safe_event("on_surface_deleted", rain.on_surface_deleted)
+safe_event("on_player_changed_surface", rain.on_player_changed_surface)
+safe_event("on_player_removed", rain.on_player_changed_surface)
+safe_event("on_chunk_generated", rain.on_chunk_generated)
+safe_event("on_trigger_created_entity", rain.on_trigger_created_entity)
 
 commands.add_command("real-rain", "Real Rain debug: status | rain [seconds] | thunder-rain [seconds] | thunderstorm [seconds] | thunder [far/close/roll/monsoon] | thunder-test | lightning/lighting [far/close] | strike [far/close/monsoon] | clear [seconds]", run_command)
 commands.add_command("real_rain", "Alias for /real-rain", run_command)
