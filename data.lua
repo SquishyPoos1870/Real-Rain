@@ -191,7 +191,7 @@ data:extend({
   }
 })
 
-local function smoke_layout(name, filename, frame, duration, fade, start_scale, end_scale)
+local function smoke_layout(name, filename, duration, fade, start_scale, end_scale)
   return {
     type = "trivial-smoke",
     name = name,
@@ -199,10 +199,9 @@ local function smoke_layout(name, filename, frame, duration, fade, start_scale, 
       filename = filename,
       width = 256,
       height = 256,
-      frame_count = 1,
-      x = (frame % 2) * 256,
-      y = math.floor(frame / 2) * 256,
-      animation_speed = 1
+      frame_count = 4,
+      line_length = 2,
+      animation_speed = 0.0001
     },
     duration = duration,
     spread_duration = 8,
@@ -222,22 +221,16 @@ local mist_file = MOD .. "/graphics/entity/rain/rain-mist.png"
 local splash_file = MOD .. "/graphics/entity/rain/rain-splash.png"
 local ripple_file = MOD .. "/graphics/entity/rain/rain-ripple.png"
 
-local smoke_prototypes = {}
-for frame = 0, 3 do
-  local n = frame + 1
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-front-" .. n, rain_file, frame, 26, 4, 0.62, 0.62)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-mid-" .. n, rain_file, frame, 36, 6, 0.42, 0.42)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-mist-" .. n, mist_file, frame, 48, 8, 0.54, 0.54)
-
-  -- Legacy v1.0 splash name retained so saved effects never lose a prototype on update.
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-splash-" .. n, splash_file, frame, 28, 5, 0.35, 0.55)
-
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-splash-normal-" .. n, splash_file, frame, 28, 5, 0.35, 0.55)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-splash-hard-" .. n, splash_file, frame, 24, 4, 0.48, 0.75)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-splash-soft-" .. n, splash_file, frame, 22, 4, 0.25, 0.40)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-splash-water-" .. n, ripple_file, frame, 34, 6, 0.42, 0.90)
-  smoke_prototypes[#smoke_prototypes + 1] = smoke_layout("real-rain-puddle-" .. n, ripple_file, frame, 54, 9, 0.34, 0.75)
-end
+local smoke_prototypes = {
+  smoke_layout("real-rain-front", rain_file, 26, 4, 0.62, 0.62),
+  smoke_layout("real-rain-mid", rain_file, 36, 6, 0.42, 0.42),
+  smoke_layout("real-rain-mist", mist_file, 48, 8, 0.54, 0.54),
+  smoke_layout("real-rain-splash-normal", splash_file, 28, 5, 0.35, 0.55),
+  smoke_layout("real-rain-splash-hard", splash_file, 24, 4, 0.48, 0.75),
+  smoke_layout("real-rain-splash-soft", splash_file, 22, 4, 0.25, 0.40),
+  smoke_layout("real-rain-splash-water", ripple_file, 34, 6, 0.42, 0.90),
+  smoke_layout("real-rain-puddle", ripple_file, 54, 9, 0.34, 0.75)
+}
 data:extend(smoke_prototypes)
 
 local wind_defs = {
@@ -247,7 +240,7 @@ local wind_defs = {
   gust = -0.32
 }
 
-local function make_spawner(name, smoke_name, speed_x, speed_y, height, speed_mult, center_dev)
+local function make_spawner(name, smoke_name, frame, speed_x, speed_y, height, speed_mult, center_dev)
   return {
     type = "explosion",
     name = name,
@@ -263,6 +256,7 @@ local function make_spawner(name, smoke_name, speed_x, speed_y, height, speed_mu
     created_smoke = {
       type = "create-trivial-smoke",
       smoke_name = smoke_name,
+      starting_frame = frame - 1,
       speed = {x = speed_x, y = speed_y},
       initial_height = height,
       speed_multiplier = speed_mult,
@@ -277,19 +271,19 @@ end
 local spawner_prototypes = {}
 for frame = 1, 4 do
   for wind_name, x_speed in pairs(wind_defs) do
-    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-front-" .. frame .. "-" .. wind_name, "real-rain-front-" .. frame, x_speed, 0.62, 1.2, 2.3, 0.02)
-    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-mid-" .. frame .. "-" .. wind_name, "real-rain-mid-" .. frame, x_speed * 0.7, 0.42, 1.1, 1.55, 0.025)
-    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-mist-" .. frame .. "-" .. wind_name, "real-rain-mist-" .. frame, x_speed * 0.45, 0.26, 1.0, 1.05, 0.035)
+    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-front-" .. frame .. "-" .. wind_name, "real-rain-front", frame, x_speed, 0.62, 1.2, 2.3, 0.02)
+    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-mid-" .. frame .. "-" .. wind_name, "real-rain-mid", frame, x_speed * 0.7, 0.42, 1.1, 1.55, 0.025)
+    spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-mist-" .. frame .. "-" .. wind_name, "real-rain-mist", frame, x_speed * 0.45, 0.26, 1.0, 1.05, 0.035)
   end
 
   -- Legacy v1.0 spawner retained.
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-" .. frame, "real-rain-splash-normal-" .. frame, 0, 0.02, 0.05, 0.15, 0.08)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-" .. frame, "real-rain-splash-normal", frame, 0, 0.02, 0.05, 0.15, 0.08)
 
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-normal-" .. frame, "real-rain-splash-normal-" .. frame, 0, 0.02, 0.05, 0.15, 0.08)
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-hard-" .. frame, "real-rain-splash-hard-" .. frame, 0, 0.02, 0.05, 0.18, 0.12)
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-soft-" .. frame, "real-rain-splash-soft-" .. frame, 0, 0.02, 0.05, 0.10, 0.06)
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-water-" .. frame, "real-rain-splash-water-" .. frame, 0, 0.0, 0.03, 0.08, 0.04)
-  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-puddle-" .. frame, "real-rain-puddle-" .. frame, 0, 0.0, 0.03, 0.05, 0.03)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-normal-" .. frame, "real-rain-splash-normal", frame, 0, 0.02, 0.05, 0.15, 0.08)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-hard-" .. frame, "real-rain-splash-hard", frame, 0, 0.02, 0.05, 0.18, 0.12)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-soft-" .. frame, "real-rain-splash-soft", frame, 0, 0.02, 0.05, 0.10, 0.06)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-splash-water-" .. frame, "real-rain-splash-water", frame, 0, 0.0, 0.03, 0.08, 0.04)
+  spawner_prototypes[#spawner_prototypes + 1] = make_spawner("real-rain-spawner-puddle-" .. frame, "real-rain-puddle", frame, 0, 0.0, 0.03, 0.05, 0.03)
 end
 data:extend(spawner_prototypes)
 
